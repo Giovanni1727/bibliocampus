@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { PrestamoService } from '../../servicios/prestamo-service';
 
 @Component({
   imports: [],
@@ -7,6 +8,7 @@ import { Component } from '@angular/core';
   templateUrl: './navar.html',
 })
 export class Navar {
+  protected prestamos= inject(PrestamoService);
   nombre: string = "Giovanni";
   rol:string = "ESTUDIANTE";
 }

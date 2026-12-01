@@ -3,6 +3,7 @@ import { LibroCard } from '../libro-card/libro-card';
 import { LIBROS } from '../../data/libros';
 import { Libro } from '../../modelos/libro';
 import { LibroService } from '../../servicios/libro-service';
+import { PrestamoService } from '../../servicios/prestamo-service';
 
 @Component({
   imports: [LibroCard],
@@ -12,6 +13,7 @@ import { LibroService } from '../../servicios/libro-service';
 })
 export class LibroLista {
   private libroService = inject(LibroService);
+  private prestamoService = inject (PrestamoService);
   
   protected libros = signal<Libro[]>([]);
   protected terminoBusqueda = signal('');
@@ -25,15 +27,19 @@ export class LibroLista {
 
   //Pide los libros al servicio
 
-  private cargar():void{
-    this.cargando.set(true);
-    this.libroService.listar(this.terminoBusqueda()).subscribe((librosServicio => {
+  private cargar(): void {
+  this.cargando.set(true);
+  this.libroService.listar(this.terminoBusqueda()).subscribe({
+    next: (librosServicio) => {
       this.libros.set(librosServicio);
       this.cargando.set(false);
-    }))
-
+    },
+    error: (err) => {
+      console.error('Error al cargar libros:', err);
+      this.cargando.set(false);
+    }
+  });
   }
-
   protected alEscribir(evento:Event ):void{
    this.borrador.set((evento.target as HTMLInputElement).value);
   }
@@ -44,12 +50,24 @@ export class LibroLista {
   }
 
   protected alSolicitar(libro: Libro): void {
-    // Llama al servicio, y cuando termine, recarga la lista
-    this.libroService.descontarCopia(libro.id).subscribe(()=>{
-      this.mensaje.set(`solicitaste ${libro.titulo}`);
-      this.cargar(); // <-- Cambiado de cargando() a cargar()
-    });
-  }
+  this.prestamoService.solicitar(libro).subscribe({
+    next: () => {
+      this.mensaje.set(`Solicitaste "${libro.titulo}"`);
+      this.libros.update((lista) =>
+        lista.map((item) =>
+          item.id === libro.id && item.copiasDisponibles > 0
+            ? { ...item, copiasDisponibles: item.copiasDisponibles - 1 }
+            : item
+        )
+      );
+    },
+    error: (err) => {
+      console.error('Error al solicitar préstamo:', err);
+    }
+  });
+}
+
+
 
 }
 

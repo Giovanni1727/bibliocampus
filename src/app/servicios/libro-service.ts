@@ -1,40 +1,36 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Libro } from '../modelos/libro';
-import { LIBROS } from '../data/libros';
-import { Observable, of } from 'rxjs';
+import { Observable, map, of } from 'rxjs';
+import { API_URL } from '../api';
 
 @Injectable({
     providedIn: 'root',
-
 })
-
 export class LibroService {
-    //Copia del arreglo original de libros
-    private libros: Libro[] = LIBROS.map((l)=> ({...l})) //Data de libros
-    constructor(){
-        console.log('LibroService creado');
+    private http = inject(HttpClient);
+
+    constructor() {
+        console.log('LibroService conectado a la API');
     }
 
-    //Listar
-    listar(terminoBusqueda:string = ''):Observable<Libro[]>{
-        const temp = terminoBusqueda.toLowerCase();
-
-        const lista = this.libros.filter(
-        (libro) => !temp ||
-        libro.titulo.toLowerCase().includes(temp) ||
-        libro.autor.toLowerCase().includes(temp)
-    )
-
-    return of(lista)
+    // GET a Spring Boot y filtrado local
+    listar(terminoBusqueda: string = ''): Observable<Libro[]> {
+        return this.http.get<Libro[]>(`${API_URL}/libros`).pipe(
+            map((libros) => {
+                const temp = terminoBusqueda.toLowerCase();
+                return libros.filter(libro => 
+                    !temp ||
+                    libro.titulo.toLowerCase().includes(temp) ||
+                    libro.autor.toLowerCase().includes(temp)
+                );
+            })
+        );
     }
 
-    //Descontar
-
-    descontarCopia(id:number):Observable<void>{
-        this.libros = this.libros.map((l) => 
-       
-        l.id === id ? { ...l, copiasDisponibles: l.copiasDisponibles - 1 } : l
-      );
-      return of(undefined);
+    // Simulación temporal para no romper la UI al solicitar un préstamo
+    descontarCopia(id: number): Observable<void> {
+        console.warn('Falta crear el endpoint @PutMapping en Spring Boot para descontar copias.');
+        return of(undefined);
     }
 }
